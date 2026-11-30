@@ -105,3 +105,8 @@ Concise log of the binding engineering decisions and trade-offs across the platf
 - **Context:** Multiple AI models/agents (Claude, Gemini, Codex) work across threads on AlphaSwarm; drifting docs or undocumented bugfixes cause agents to repeat work, reintroduce bugs, or overlook design constraints.
 - **Consequences:** Every task that changes architecture, fixes a bug, or completes a milestone MUST update `docs/DECISIONS.md`, `docs/HANDOVER.md`, and keep `CLAUDE.md`/`AGENTS.md` aligned before completion.
 
+
+## ADR-017: Free-Tier Demo Hosting: Render + Render Key Value + Neon
+- **Decision:** Host the public demo backend on Render's free tier from `render.yaml`: one Docker web service (`alphaswarm-api`) runs the API plus an embedded Celery worker and beat (`EMBEDDED_WORKER=1` in `entrypoint.sh`, threads pool, concurrency 2), Redis is a free Render Key Value on the private network (`noeviction`), and Postgres is Neon's free tier (direct, non-pooled endpoint).
+- **Context:** The Next.js frontend is live on Vercel (`alphaswarm-liard.vercel.app`) but had no API, so it showed "API Offline". The founder has no Docker locally and wants $0 hosting. Render's free Postgres expires after 30 days, so Postgres moves to Neon. Upstash was rejected because Celery's constant Redis polling exhausts its monthly command quota within days.
+- **Consequences:** The service sleeps after 15 idle minutes (about a minute to wake), and beat pauses while asleep, which is acceptable for a paper-trading demo. `docker-compose.prod.yml` stays the production design and must never set `EMBEDDED_WORKER`, or periodic tasks run twice. `entrypoint.sh` now binds `${PORT:-8000}` so hosts that inject `PORT` work unchanged.

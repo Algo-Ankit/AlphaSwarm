@@ -1,0 +1,82 @@
+# AlphaSwarm on Render's free tier (ADR in docs/DECISIONS.md).
+#
+# One Docker web service runs the API plus an embedded Celery worker and beat
+# (EMBEDDED_WORKER=1, see entrypoint.sh). Redis is a free Render Key Value on the
+# private network. Postgres lives on Neon (free, does not expire), because
+# Render's free Postgres is deleted after 30 days.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo. Render asks
+# for every `sync: false` value below on first deploy.
+#
+# The free web service sleeps after 15 minutes without traffic; the first
+# request after that takes about a minute while it wakes. Beat stops while it
+# sleeps, which is fine for a paper-trading demo.
+
+services:
+  - type: web
+    name: alphaswarm-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: EMBEDDED_WORKER
+        value: "1"
+      - key: WORKER_CONCURRENCY
+        value: "2"
+      - key: PAPER_TRADING_ONLY
+        value: "true"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: alphaswarm-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: alphaswarm-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: alphaswarm-redis
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: BROKER_KEY_ENCRYPTION_SECRET
+        generateValue: true
+      # Neon direct (non-pooled) endpoint. Drop `channel_binding=require`.
+      # SQLAlchemy/Alembic form:  postgresql+asyncpg://USER:PASS@HOST/DB?ssl=require
+      - key: DATABASE_URL
+        sync: false
+      # asyncpg pool form:        postgresql://USER:PASS@HOST/DB?sslmode=require
+      - key: DATABASE_SYNC_URL
+        sync: false
+      # Comma-separated frontend origins, e.g. https://alphaswarm.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      # Frontend base URL, used to build OAuth redirect links
+      - key: APP_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: FOUNDER_EMAIL
+        sync: false
+
+  - type: keyvalue
+    name: alphaswarm-redis
+    plan: free
+    region: singapore
+    # Celery queues must never be evicted.
+    maxmemoryPolicy: noeviction
+    # Private network only: reachable from alphaswarm-api, not the internet.
+    ipAllowList: []
