@@ -299,10 +299,10 @@ async def run_strategy(
     # both billing gateways (Stripe USD / Razorpay INR).
     if not request.dry_run:
         from app.db.repositories.users import TenantRepo
-        from app.services.billing import is_active_status
+        from app.services.billing import has_quant_access
 
         tenant = await TenantRepo(pool).get_by_id(current_user.tenant_id)
-        if not tenant or not is_active_status(tenant.get("subscription_status")):
+        if not tenant or not has_quant_access(tenant.get("subscription_status")):
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail=(

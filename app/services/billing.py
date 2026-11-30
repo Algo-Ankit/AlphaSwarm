@@ -56,6 +56,13 @@ def is_active_status(status: str | None) -> bool:
     return (status or "").lower() in ACTIVE_SUBSCRIPTION_STATUSES
 
 
+def has_quant_access(status: str | None) -> bool:
+    """Quant Tier gate. DEMO_UNLOCK_ALL opens it for every tenant (public demo)."""
+    from app.core.config import get_settings
+
+    return get_settings().demo_unlock_all or is_active_status(status)
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # Stripe (USD / Global)
 # ══════════════════════════════════════════════════════════════════════════════

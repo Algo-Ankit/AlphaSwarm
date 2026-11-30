@@ -135,6 +135,10 @@ class Settings(BaseSettings):
     default_max_daily_notional: float = 5_000.0
     paper_trading_only: bool = True
 
+    # Public demo: every tenant gets Quant Tier features without a subscription.
+    # Live orders stay paper-only while paper_trading_only is true.
+    demo_unlock_all: bool = False
+
     # Computed: decode base64 PEM keys
     @computed_field
     @property

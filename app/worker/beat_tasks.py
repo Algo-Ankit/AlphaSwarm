@@ -683,10 +683,10 @@ async def _poll_and_execute_active_strategies_async() -> None:
                 continue
 
             # Determine dry_run: if paper_trading_only or subscription not active -> dry_run = True
-            from app.services.billing import is_active_status
+            from app.services.billing import has_quant_access
 
             paper_only = risk_cfg.get("paper_trading_only", True)
-            is_sub_active = is_active_status(strat.get("subscription_status"))
+            is_sub_active = has_quant_access(strat.get("subscription_status"))
             dry_run = paper_only or not is_sub_active
 
             # Prevent duplicate in-flight run

@@ -33,6 +33,9 @@ services:
         value: "2"
       - key: PAPER_TRADING_ONLY
         value: "true"
+      # Public demo: Quant Tier features open to every account (paper only).
+      - key: DEMO_UNLOCK_ALL
+        value: "true"
       - key: REDIS_URL
         fromService:
           type: keyvalue

@@ -94,7 +94,7 @@ async def approve_notification(
     from app.db.repositories.runs import RunRepo
     from app.db.repositories.strategies import StrategyRepo
     from app.db.repositories.users import TenantRepo
-    from app.services.billing import is_active_status
+    from app.services.billing import has_quant_access
     from app.worker.tasks import execute_trading_strategy
 
     repo = NotificationRepo(pool, current_user.tenant_id)
@@ -129,7 +129,7 @@ async def approve_notification(
 
         paper_only = bool(risk_cfg.get("paper_trading_only", True))
         tenant = await TenantRepo(pool).get_by_id(current_user.tenant_id)
-        is_sub_active = bool(tenant and is_active_status(tenant.get("subscription_status")))
+        is_sub_active = bool(tenant and has_quant_access(tenant.get("subscription_status")))
         dry_run = paper_only or not is_sub_active
 
         run_repo = RunRepo(pool, current_user.tenant_id)

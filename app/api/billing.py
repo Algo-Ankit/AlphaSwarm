@@ -118,7 +118,7 @@ async def get_subscription(
     return SubscriptionResponse(
         plan=tenant["plan"],
         subscription_status=sub_status,
-        is_active=billing.is_active_status(sub_status),
+        is_active=billing.has_quant_access(sub_status),
         current_period_end=cpe.isoformat() if isinstance(cpe, datetime) else None,
     )
 
