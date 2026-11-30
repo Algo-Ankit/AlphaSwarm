@@ -1,7 +1,8 @@
 import base64
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import computed_field
+from pydantic import computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -138,6 +139,18 @@ class Settings(BaseSettings):
     # Public demo: every tenant gets Quant Tier features without a subscription.
     # Live orders stay paper-only while paper_trading_only is true.
     demo_unlock_all: bool = False
+
+    # Hosted Postgres (Neon, Supabase) hands out libpq URLs. asyncpg rejects
+    # `channel_binding`, and SQLAlchemy's asyncpg dialect wants `ssl`, not
+    # `sslmode`. Normalise both so either paste works.
+    @field_validator("database_url", "database_sync_url")
+    @classmethod
+    def _normalise_pg_url(cls, value: str, info) -> str:
+        parts = urlsplit(value)
+        query = [(k, v) for k, v in parse_qsl(parts.query) if k != "channel_binding"]
+        if info.field_name == "database_url":
+            query = [("ssl" if k == "sslmode" else k, v) for k, v in query]
+        return urlunsplit(parts._replace(query=urlencode(query)))
 
     # Computed: decode base64 PEM keys
     @computed_field
