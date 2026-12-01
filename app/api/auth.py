@@ -2,11 +2,12 @@ import logging
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
 from uuid import UUID
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field
 
 from app.api.deps import CurrentUser, get_current_user, get_db_pool
 from app.core.config import get_settings
@@ -42,15 +43,22 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
 
+# Emails are case-insensitive for sign-in: phone keyboards capitalise the first
+# letter and add trailing spaces. Normalise before validation and storage.
+NormalisedEmail = Annotated[
+    EmailStr, BeforeValidator(lambda v: v.strip().lower() if isinstance(v, str) else v)
+]
+
+
 class RegisterRequest(BaseModel):
-    email: EmailStr
+    email: NormalisedEmail
     password: str = Field(min_length=8, max_length=128)
     display_name: str = Field(min_length=1, max_length=120)
     tenant_name: str = Field(min_length=1, max_length=120)
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: NormalisedEmail
     password: str
 
 
@@ -283,7 +291,7 @@ VERIFY_TOKEN_TTL_SECONDS = 7 * 24 * 3600
 
 
 class ForgotPasswordRequest(BaseModel):
-    email: EmailStr
+    email: NormalisedEmail
 
 
 class ResetPasswordRequest(BaseModel):

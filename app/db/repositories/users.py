@@ -114,7 +114,7 @@ class AuthUserRepo:
             RETURNING *
             """,
             tenant_id,
-            email,
+            email.strip().lower(),
             password_hash,
             display_name,
             role,
@@ -125,8 +125,8 @@ class AuthUserRepo:
 
     async def get_by_email(self, email: str) -> asyncpg.Record | None:
         return await self._pool.fetchrow(
-            "SELECT * FROM users WHERE email = $1 AND is_active = true LIMIT 1",
-            email,
+            "SELECT * FROM users WHERE lower(email) = lower($1) AND is_active = true LIMIT 1",
+            email.strip(),
         )
 
     async def get_by_phone(self, phone: str) -> asyncpg.Record | None:
