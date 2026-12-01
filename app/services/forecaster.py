@@ -118,8 +118,11 @@ def _run_prophet(df: pd.DataFrame, horizon: int) -> tuple[list[dict], float | No
         {
             "date": row["ds"].strftime("%Y-%m-%d"),
             "yhat": round(float(row["yhat"]), 4),
-            "yhat_lower": round(float(row["yhat_lower"]), 4),
-            "yhat_upper": round(float(row["yhat_upper"]), 4),
+            # uncertainty_samples=0 (kept for speed) makes current Prophet omit the
+            # interval columns; fall back to the point forecast. The ensemble step
+            # widens the band by Prophet/ARIMA disagreement.
+            "yhat_lower": round(float(row.get("yhat_lower", row["yhat"])), 4),
+            "yhat_upper": round(float(row.get("yhat_upper", row["yhat"])), 4),
         }
         for _, row in tail.iterrows()
     ]
