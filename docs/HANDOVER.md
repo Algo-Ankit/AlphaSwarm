@@ -148,3 +148,4 @@ cd frontend && npm install && npm run lint && npx tsc --noEmit && npm run build
 | 2026-12-01 | Keep-alive | GitHub Actions cron pings Render `/health` every 10 min | [ADR-017](DECISIONS.md) | `.github/workflows/keepalive.yml` |
 | 2026-12-01 | Auth | Case- and whitespace-insensitive emails for register/login/forgot-password and `get_by_email` | [ADR-017](DECISIONS.md) | `app/api/auth.py`, `app/db/repositories/users.py`, `tests/test_email_normalise.py` |
 | 2026-12-01 | Email | Brevo HTTPS sender ahead of SendGrid; `BREVO_API_KEY` + `EMAIL_FROM` on Render | [ADR-017](DECISIONS.md) | `app/services/email.py`, `app/core/config.py`, `render.yaml`, `tests/test_email_brevo.py` |
+| 2026-12-01 | Terminal Perf | Bounded yfinance history (`1d`→5y, `1w`→20y) and single-flight `get_bars` source fetch | [ADR-017](DECISIONS.md) | `app/services/market_data.py`, `tests/test_market_singleflight.py` |

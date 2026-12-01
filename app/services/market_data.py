@@ -30,15 +30,21 @@ _STALE_AFTER: dict[str, timedelta] = {
     "1w": timedelta(days=8),
 }
 
-# yfinance (interval, period_fallback) — 4h has no native yfinance support; we aggregate from 1h
+# yfinance (interval, period_fallback) — 4h has no native yfinance support; we aggregate from 1h.
+# Daily/weekly periods cover the 1000-bar API maximum without pulling decades of
+# history ("max" is ~11k AAPL rows and took over a minute on a small instance).
 _YF_PARAMS: dict[str, tuple[str, str]] = {
     "1m": ("1m", "5d"),
     "5m": ("5m", "60d"),
     "15m": ("15m", "60d"),
     "1h": ("1h", "730d"),
-    "1d": ("1d", "max"),
-    "1w": ("1wk", "max"),
+    "1d": ("1d", "5y"),
+    "1w": ("1wk", "20y"),
 }
+
+# Single-flight: the terminal asks for bars, indicators and a forecast at once,
+# and each one calls get_bars. Concurrent identical source fetches share one task.
+_inflight: dict[tuple[str, str, str], "asyncio.Task[list[Bar]]"] = {}
 
 
 def _alpaca_timeframe(tf: str):
@@ -211,7 +217,7 @@ async def _fetch_yfinance(
     is_4h_agg = timeframe == "4h"
     fetch_tf = "1h" if is_4h_agg else timeframe
     yf_symbol = to_yfinance_symbol(symbol, exchange)
-    yf_interval, yf_period = _YF_PARAMS.get(fetch_tf, ("1d", "max"))
+    yf_interval, yf_period = _YF_PARAMS.get(fetch_tf, ("1d", "5y"))
 
     def _sync() -> list[Bar]:
         import pandas as pd
@@ -273,6 +279,21 @@ async def _fetch_yfinance(
     return []
 
 
+async def _fetch_source(
+    symbol: str,
+    exchange: str,
+    timeframe: str,
+    limit: int,
+    start: datetime | None,
+    end: datetime | None,
+) -> list[Bar]:
+    if _is_us(exchange) or _is_crypto(exchange):
+        bars = await _fetch_alpaca(symbol, exchange, timeframe, limit, start, end)
+        if bars:
+            return bars
+    return await _fetch_yfinance(symbol, exchange, timeframe, limit, start, end)
+
+
 async def get_bars(
     symbol: str,
     exchange: str,
@@ -307,13 +328,19 @@ async def get_bars(
             )
             cached_bars = [_record_to_bar(r, symbol, exchange, timeframe) for r in rows]
 
-    # Fetch from source
-    if _is_us(exchange) or _is_crypto(exchange):
-        bars = await _fetch_alpaca(symbol, exchange, timeframe, limit, start, end)
-        if not bars:
-            bars = await _fetch_yfinance(symbol, exchange, timeframe, limit, start, end)
+    # Fetch from source (shared with any identical fetch already running)
+    key = (symbol, exchange, timeframe)
+    if start or end:
+        bars = await _fetch_source(symbol, exchange, timeframe, limit, start, end)
     else:
-        bars = await _fetch_yfinance(symbol, exchange, timeframe, limit, start, end)
+        task = _inflight.get(key)
+        if task is None:
+            task = asyncio.ensure_future(
+                _fetch_source(symbol, exchange, timeframe, limit, None, None)
+            )
+            _inflight[key] = task
+            task.add_done_callback(lambda _t, k=key: _inflight.pop(k, None))
+        bars = list(await asyncio.shield(task))
 
     if not bars:
         if cached_bars:
