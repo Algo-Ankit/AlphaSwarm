@@ -88,18 +88,20 @@ export default function TerminalPage() {
     setLoading(true)
     setError(null)
     setLiveBar(null)
-    Promise.all([
-      api.getBars(symbol, { exchange, timeframe, limit: 400 }),
-      api.getIndicators(symbol, { exchange, timeframe }).catch(() => null),
-    ])
-      .then(([b, ind]) => {
+    setIndicators(null)
+    // Draw candles as soon as bars arrive; the indicator snapshot is slower to
+    // compute on a small server and fills in when it is ready.
+    api.getBars(symbol, { exchange, timeframe, limit: 400 })
+      .then((b) => {
         if (cancelled) return
         setBars(b)
-        setIndicators(ind)
         if (b.length === 0) setError(`No market data for ${symbol} on ${exchange}.`)
       })
       .catch((e: Error) => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
+    api.getIndicators(symbol, { exchange, timeframe })
+      .then((ind) => { if (!cancelled) setIndicators(ind) })
+      .catch(() => { /* the snapshot is optional */ })
     return () => { cancelled = true }
   }, [symbol, exchange, timeframe])
 

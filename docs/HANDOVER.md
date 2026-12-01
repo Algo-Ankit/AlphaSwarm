@@ -150,3 +150,4 @@ cd frontend && npm install && npm run lint && npx tsc --noEmit && npm run build
 | 2026-12-01 | Email | Brevo HTTPS sender ahead of SendGrid; `BREVO_API_KEY` + `EMAIL_FROM` on Render | [ADR-017](DECISIONS.md) | `app/services/email.py`, `app/core/config.py`, `render.yaml`, `tests/test_email_brevo.py` |
 | 2026-12-01 | Terminal Perf | Bounded yfinance history (`1d`→5y, `1w`→20y) and single-flight `get_bars` source fetch | [ADR-017](DECISIONS.md) | `app/services/market_data.py`, `tests/test_market_singleflight.py` |
 | 2026-12-01 | Forecast | Fix `KeyError: 'yhat_lower'` (Prophet with `uncertainty_samples=0`) that made every forecast return 503 | [ADR-017](DECISIONS.md) | `app/services/forecaster.py` |
+| 2026-12-01 | Terminal UX | Chart draws when bars arrive; indicator snapshot loads separately instead of blocking it via `Promise.all` | [ADR-017](DECISIONS.md) | `frontend/src/app/terminal/page.tsx` |
