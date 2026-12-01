@@ -74,6 +74,12 @@ services:
         sync: false
       - key: FOUNDER_EMAIL
         sync: false
+      # Email over Brevo's HTTPS API (Render free tier blocks SMTP ports).
+      - key: BREVO_API_KEY
+        sync: false
+      # A sender address verified in Brevo, e.g. your Gmail.
+      - key: EMAIL_FROM
+        sync: false
 
   - type: keyvalue
     name: alphaswarm-redis

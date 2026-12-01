@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     # Falls back to console-print stubs when sendgrid_api_key is empty, so dev
     # works with no external dependency.
     sendgrid_api_key: str = ""
+    # Brevo HTTP API (preferred on Render free tier, which blocks SMTP ports).
+    # Free plan: 300 emails/day. EMAIL_FROM must be a sender verified in Brevo.
+    brevo_api_key: str = ""
     email_from: str = "no-reply@alphaswarm.io"
     email_from_name: str = "AlphaSwarm"
 

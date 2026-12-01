@@ -1,5 +1,8 @@
 """
-Transactional email dispatch (SendGrid).
+Transactional email dispatch (Brevo HTTP API, else SendGrid).
+
+Brevo is tried first: it works over HTTPS, so it runs on hosts that block SMTP
+ports (Render's free tier), and its free plan needs no domain (ADR-017).
 
 Replaces the old console-print stubs. When ``sendgrid_api_key`` is unset (local
 dev / CI) every send degrades gracefully to a single ``logger.info`` line so the
@@ -87,17 +90,49 @@ def _render_login_otp(code: str) -> tuple[str, str]:
     return subject, html
 
 
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _send_brevo(api_key: str, to_email: str, subject: str, html: str) -> bool:
+    import httpx
+
+    settings = get_settings()
+    payload = {
+        "sender": {"email": settings.email_from, "name": settings.email_from_name},
+        "to": [{"email": to_email}],
+        "replyTo": {"email": settings.email_from},
+        "subject": subject,
+        "htmlContent": html,
+    }
+    try:
+        resp = httpx.post(
+            BREVO_URL,
+            json=payload,
+            headers={"api-key": api_key, "accept": "application/json"},
+            timeout=15,
+        )
+    except httpx.HTTPError as exc:
+        logger.warning("Brevo send failed for %s: %s", to_email, exc)
+        return False
+    if 200 <= resp.status_code < 300:
+        return True
+    logger.warning("Brevo returned HTTP %s for %s: %s", resp.status_code, to_email, resp.text)
+    return False
+
+
 def send_email_sync(to_email: str, subject: str, html: str) -> bool:
     """
-    Blocking SendGrid dispatch. Returns True if accepted (2xx) or stubbed.
-    Never raises — logs and returns False on failure.
+    Blocking dispatch: Brevo if configured, else SendGrid, else a log stub.
+    Returns True if accepted (2xx) or stubbed. Never raises.
     """
     settings = get_settings()
-    api_key = settings.sendgrid_api_key
+    if settings.brevo_api_key:
+        return _send_brevo(settings.brevo_api_key, to_email, subject, html)
 
+    api_key = settings.sendgrid_api_key
     if not api_key:
         logger.info(
-            "[email stub] to=%s subject=%r (SendGrid not configured — set SENDGRID_API_KEY)",
+            "[email stub] to=%s subject=%r (no provider — set BREVO_API_KEY or SENDGRID_API_KEY)",
             to_email,
             subject,
         )
