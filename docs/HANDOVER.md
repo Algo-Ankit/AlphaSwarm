@@ -13,7 +13,7 @@
 - **AI Orchestration:** Microsoft Agent Framework (`agent-framework-core`, `agent-framework-openai`), `RestrictedPython` sandbox (`ReadOnlyDataFrame`, AST prescan, execution timeouts).
 - **Market Data & Analytics:** Alpaca Data API (US/crypto) + `yfinance` (India `.NS`/`.BO` & global EOD), `pandas-ta`, Prophet + ARIMA ensemble, GBM Monte Carlo, NewsAPI + Alpha Vantage.
 - **Frontend (`frontend/`):** Next.js 14 App Router, React 18, TailwindCSS, TradingView Lightweight Charts v4, Chart.js, Monaco Editor.
-- **Tests & CI/CD:** 15 pytest suites in `tests/`; GitHub Actions in `.github/workflows/main.yml` (CI) and `.github/workflows/deploy.yml` (GHCR image build/push).
+- **Tests & CI/CD:** 15 pytest suites in `tests/`, run locally with `pytest -q`. GitHub Actions removed 2026-12-27; Vercel and Render deploy `main` through their own Git links.
 
 ---
 
@@ -151,3 +151,4 @@ cd frontend && npm install && npm run lint && npx tsc --noEmit && npm run build
 | 2026-12-01 | Terminal Perf | Bounded yfinance history (`1d`→5y, `1w`→20y) and single-flight `get_bars` source fetch | [ADR-017](DECISIONS.md) | `app/services/market_data.py`, `tests/test_market_singleflight.py` |
 | 2026-12-01 | Forecast | Fix `KeyError: 'yhat_lower'` (Prophet with `uncertainty_samples=0`) that made every forecast return 503 | [ADR-017](DECISIONS.md) | `app/services/forecaster.py` |
 | 2026-12-01 | Terminal UX | Chart draws when bars arrive; indicator snapshot loads separately instead of blocking it via `Promise.all` | [ADR-017](DECISIONS.md) | `frontend/src/app/terminal/page.tsx` |
+| 2026-12-27 | CI/CD | Removed all GitHub Actions (CI, GHCR images, keep-alive ping) at the founder's request | [ADR-017](DECISIONS.md) | `.github/workflows/` |

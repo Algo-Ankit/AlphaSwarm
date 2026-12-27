@@ -401,7 +401,6 @@ AlphaSwarm/
 │                      # advisor, portfolio, feed, settings, login (+ OTP / OAuth callbacks)
 ├── tests/             # 15 suites: risk, sandbox security, backtest metrics, billing,
 │                      # broker crypto, BYOK founder gate, no-fund-custody, copy trading…
-├── .github/workflows/ # CI: lint (ruff) + type-check + tests
 ├── docker-compose.yml · docker-compose.prod.yml · Dockerfile · nginx/
 ├── docs/              # ARCHITECTURE.md, HANDOVER.md, DECISIONS.md, PROJECT_JOURNEY.md,
 │                      # AlphaSwarm_The_Definitive_Guide.md, QUANT_MATH.md, index.html
